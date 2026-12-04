@@ -1610,7 +1610,7 @@ Delete every event in the cursor range [from, to] (inclusive at both ends) on on
 
 _mutating_
 
-Collapse the automation envelope inside [from, to] on one clip lane: removes the interior events, keeping the first and last events in the range as the surviving boundary points (Chromatik's Collapse Envelope). Use it to flatten a busy recorded envelope into a single segment between its endpoints. A range holding fewer than three events has no interior — succeeds with removedCount 0 and pushes nothing onto the undo stack; otherwise undoable in Chromatik with Cmd-Z. Event indices across the lane shift after a collapse — re-read the lane rather than reuse indices from an earlier response.
+Collapse the automation envelope inside [from, to] on one clip lane: removes the interior events, keeping the first and last events in the range as the surviving boundary points (Chromatik's Collapse Envelope). Use it to flatten a busy recorded envelope into a single segment between its endpoints. MIDI note lanes are rejected (collapse would orphan note-on/off pairs) — use remove_clip_range on them. A range holding fewer than three events has no interior — succeeds with removedCount 0 and pushes nothing onto the undo stack; otherwise undoable in Chromatik with Cmd-Z. Event indices across the lane shift after a collapse — re-read the lane rather than reuse indices from an earlier response.
 
 | param | type | required | constraints | description |
 |---|---|---|---|---|

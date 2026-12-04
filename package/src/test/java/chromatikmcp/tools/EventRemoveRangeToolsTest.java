@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
+import java.util.List;
 import java.util.Map;
 
 import org.junit.jupiter.api.Test;
@@ -16,6 +17,7 @@ import chromatikmcp.domain.Resolve;
 import heronarts.lx.LX;
 import heronarts.lx.clip.LXClipLane;
 import heronarts.lx.clip.LXComposition;
+import heronarts.lx.clip.MidiNoteClipEvent;
 import heronarts.lx.clip.MidiNoteClipLane;
 import heronarts.lx.clip.ParameterClipLane;
 import heronarts.lx.command.LXCommand;
@@ -211,6 +213,34 @@ class EventRemoveRangeToolsTest extends CompositionTestSupport {
     assertEquals(0, payload.get("removedCount"));
     assertEquals(2, lane.events.size());
     assertNull(lx.command.getUndoCommand(), "ignored command must not land on the undo stack");
+  }
+
+  @Test
+  void collapseClipRangeRejectsMidiNoteLanes() {
+    // LX's generic collapse would drop the interior note-off at 2000 and note-on at 3000,
+    // orphaning the note-on at 1000 and the note-off at 4000.
+    LX lx = newHeadlessLx();
+    addChannelWithPattern(lx);
+    LXComposition composition = composition(lx);
+    enableTimeline(composition, 10_000);
+    MidiNoteClipLane midiLane = composition.lanes.stream()
+        .filter(MidiNoteClipLane.class::isInstance).map(MidiNoteClipLane.class::cast)
+        .findFirst().orElseThrow();
+    midiLane.insertNote(60, 100,
+        composition.constructAbsoluteCursor(1000), composition.constructAbsoluteCursor(2000));
+    midiLane.insertNote(62, 100,
+        composition.constructAbsoluteCursor(3000), composition.constructAbsoluteCursor(4000));
+    List<MidiNoteClipEvent> before = List.copyOf(midiLane.events);
+    assertEquals(4, before.size());
+
+    Resolve.ResolveException rejected = assertThrows(Resolve.ResolveException.class,
+        () -> new CollapseClipRange().handle(lx, Map.of(
+            "lanePath", ClipLanes.lanePath(midiLane),
+            "from", Map.of("millis", 1000),
+            "to", Map.of("millis", 4000))));
+    assertEquals(Resolve.Failure.TYPE_MISMATCH, rejected.failure);
+    assertEquals(before, midiLane.events);
+    assertNull(lx.command.getUndoCommand(), "a rejected collapse must not touch the undo stack");
   }
 
   @Test
