@@ -366,9 +366,17 @@ public final class ClipEvents {
    * {@code LXCommand.Clip.Event.CollapseRange}: removes the interior events strictly
    * between the first and last events in the range, keeping those two as the surviving
    * boundary points (Chromatik's "Collapse Envelope"). A range holding fewer than three
-   * events has no interior — returns 0, a benign success.
+   * events has no interior — returns 0, a benign success. MIDI-note lanes are rejected:
+   * unlike {@code removeRange}, LX 1.2.2 has no pair-aware collapse override, so the
+   * generic one would strip interior note-on/off events and orphan their partners.
    */
   public static int collapseRange(LX lx, LXClipLane<?> lane, Cursor from, Cursor to) {
+    if (lane instanceof MidiNoteClipLane) {
+      throw Resolve.invalidArgument(
+          "Lane " + ClipLanes.lanePath(lane) + " is a MIDI note lane; collapsing a range "
+              + "would orphan note-on/off pairs. Use remove_clip_range, which removes "
+              + "pairs together.");
+    }
     requireOrdered(lane, from, to);
     return performRangeEdit(lx, lane, new LXCommand.Clip.Event.CollapseRange(lane, from, to));
   }

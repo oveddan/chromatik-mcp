@@ -121,7 +121,8 @@ clamps `normalized` to [0,1] (boolean lanes snap to 0/1), so the returned
   markers or clip length; follow with `set_clip_marker {marker: "truncate"}` to also
   shorten the clip (remove-then-truncate composes, each step independently undoable).
 - `collapse_clip_range {lanePath, from, to}` flattens the envelope inside the range,
-  keeping the range's first and last events as the surviving segment.
+  keeping the range's first and last events as the surviving segment. MIDI note lanes
+  refuse it (the collapse would orphan note-on/off pairs) — use `remove_clip_range`.
 - An empty range (or a collapse with fewer than three events in range) is a benign
   success with `removedCount: 0` and puts nothing on the undo stack. Reversed
   `from`/`to` is rejected loudly rather than silently matching nothing. After any
